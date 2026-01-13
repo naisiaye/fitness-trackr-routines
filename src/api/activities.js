@@ -12,10 +12,6 @@ export async function getActivities() {
   }
 }
 
-/**
- * Sends a new activity to the API to be created.
- * A valid token is required.
- */
 export async function createActivity(token, activity) {
   if (!token) {
     throw Error("You must be signed in to create an activity.");
@@ -36,22 +32,37 @@ export async function createActivity(token, activity) {
   }
 }
 
-/**
- * Requests the API to delete the activity with the given ID.
- * A valid token is required.
- */
 export async function deleteActivity(token, id) {
-  if (!token) {
-    throw Error("You must be signed in to delete an activity.");
-  }
-
-  const response = await fetch(API + "/activities/" + id, {
+  const response = await fetch(`${API}/activities/${id}`, {
     method: "DELETE",
-    headers: { Authorization: "Bearer " + token },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
   });
 
-  if (!response.ok) {
-    const result = await response.json();
-    throw Error(result.message);
+  // If API returns 204 No Content, stop here
+  if (response.status === 204) {
+    return { success: true };
   }
+
+  let result = null;
+  try {
+    result = await response.json();
+  } catch {
+    result = null;
+  }
+
+  if (!response.ok) {
+    throw Error(result?.message || "Failed to delete activity");
+  }
+
+  return result;
+}
+
+export async function getActivityById(id) {
+  const response = await fetch(`${API}/activities/${id}`);
+  const data = await response.json();
+  if (!response.ok) throw Error(data.message);
+  return data;
 }
